@@ -122,11 +122,11 @@ class EmptyBox extends StatelessWidget {
 }
 
 /// Network thumbnail with a soft placeholder
-class Thumb extends StatelessWidget {
+class MemeThumb extends StatelessWidget {
   final String url;
   final double w, h, r;
   final String emoji;
-  const Thumb(this.url, {super.key, this.w = 64, this.h = 64, this.r = 14, this.emoji = '😂'});
+  const MemeThumb(this.url, {super.key, this.w = 64, this.h = 64, this.r = 14, this.emoji = '😂'});
   @override
   Widget build(BuildContext context) {
     final ph = Container(color: C.card2, alignment: Alignment.center, child: Text(emoji, style: TextStyle(fontSize: w * .4)));

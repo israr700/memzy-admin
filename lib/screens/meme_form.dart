@@ -163,7 +163,7 @@ class _MemeFormState extends State<MemeForm> {
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 120), children: [
         if (_isEdit) ...[
-          Center(child: Thumb(m!.thumb, w: 180, h: 240, r: 24, emoji: m!.emoji)),
+          Center(child: MemeThumb(m!.thumb, w: 180, h: 240, r: 24, emoji: m!.emoji)),
           const SizedBox(height: 10),
           Center(
             child: Text('♥ ${compact(m!.likes)}   👁 ${compact(m!.views)}   ↗ ${compact(m!.shares)}   ${m!.type == 'video' ? '⏱ ${m!.sec}s' : m!.type}',

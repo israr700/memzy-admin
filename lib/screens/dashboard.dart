@@ -126,7 +126,7 @@ class _DashboardTabState extends State<DashboardTab> {
                           width: 30,
                           child: Text('${i + 1}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: C.lime)),
                         ),
-                        Thumb(list[i].thumb, w: 52, h: 52, emoji: list[i].emoji),
+                        MemeThumb(list[i].thumb, w: 52, h: 52, emoji: list[i].emoji),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(list[i].title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),

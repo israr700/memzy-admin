@@ -95,7 +95,7 @@ class _MemesTabState extends State<MemesTab> {
                         onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => MemeForm(edit: m))),
                         child: Row(children: [
                           Stack(children: [
-                            Thumb(m.thumb, w: 70, h: 86, emoji: m.emoji),
+                            MemeThumb(m.thumb, w: 70, h: 86, emoji: m.emoji),
                             if (m.type == 'video')
                               const Positioned(right: 4, bottom: 4, child: Icon(Icons.play_circle_fill_rounded, color: Colors.white, size: 20)),
                           ]),

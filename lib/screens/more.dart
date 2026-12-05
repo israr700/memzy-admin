@@ -76,7 +76,7 @@ class MoreTab extends StatelessWidget {
             final m = (ms.data?.exists ?? false) ? Meme(ms.data!.id, ms.data!.data()!) : null;
             return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Thumb(m?.thumb ?? '', w: 48, h: 48, emoji: m?.emoji ?? '🚩'),
+                MemeThumb(m?.thumb ?? '', w: 48, h: 48, emoji: m?.emoji ?? '🚩'),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
