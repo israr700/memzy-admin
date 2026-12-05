@@ -108,6 +108,7 @@ class _MemesTabState extends State<MemesTab> {
                                 Pill(c == null ? m.cat : '${c.emoji} ${c.en}', color: c == null ? C.sub : Color(c.color)),
                                 Pill(kLangs[m.lang] ?? m.lang, color: C.blue),
                                 if (m.featured) const Pill('★ Featured', color: C.orange),
+                                if (m.sound) const Pill('🔊 Sound sticker', color: C.lime),
                               ]),
                               const SizedBox(height: 6),
                               Text('♥ ${compact(m.likes)}   👁 ${compact(m.views)}   ↗ ${compact(m.shares)}',

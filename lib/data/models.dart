@@ -7,8 +7,22 @@ final catsRef = db.collection('categories');
 final packsRef = db.collection('packs');
 final reportsRef = db.collection('reports');
 final configRef = db.collection('config').doc('app');
+final usersRef = db.collection('users');
+final chatsRef = db.collection('chats');
+final notifsRef = db.collection('notifications');
 
-const kLangs = {'ur': 'Urdu', 'hi': 'Hindi', 'en': 'English'};
+const kLangs = {
+  'en': 'English',
+  'hi': 'Hindi',
+  'ur': 'Urdu',
+  'ar': 'Arabic',
+  'es': 'Spanish',
+  'pt': 'Portuguese',
+  'id': 'Indonesian',
+  'bn': 'Bengali',
+  'tr': 'Turkish',
+  'fr': 'French',
+};
 
 int _i(dynamic v) => v is num ? v.toInt() : 0;
 
@@ -31,7 +45,7 @@ class Cat {
 class Meme {
   final String id, title, cat, lang, type, url, publicId, thumb, emoji;
   final int likes, views, shares, sec;
-  final bool enabled, featured;
+  final bool enabled, featured, sound;
   final DateTime? created;
   Meme(this.id, Map<String, dynamic> d)
       : title = d['title'] ?? '',
@@ -48,7 +62,30 @@ class Meme {
         sec = _i(d['sec']),
         enabled = d['enabled'] == true,
         featured = d['featured'] == true,
+        sound = d['sound'] == true,
         created = (d['createdAt'] as Timestamp?)?.toDate();
+}
+
+class AppUser {
+  final String id, name, phone;
+  final bool blocked;
+  final DateTime? created, lastSeen;
+  AppUser(this.id, Map<String, dynamic> d)
+      : name = (d['name'] ?? '') as String,
+        phone = (d['phone'] ?? '') as String,
+        blocked = d['blocked'] == true,
+        created = (d['createdAt'] as Timestamp?)?.toDate(),
+        lastSeen = (d['lastSeen'] as Timestamp?)?.toDate();
+}
+
+/// Send a notification to every user, or to one user (uid)
+Future<void> sendNotification(String title, String body, {String? uid}) async {
+  final data = {'title': title, 'body': body, 'time': FieldValue.serverTimestamp()};
+  if (uid == null) {
+    await notifsRef.add(data);
+  } else {
+    await usersRef.doc(uid).collection('inbox').add(data);
+  }
 }
 
 class StickerItem {

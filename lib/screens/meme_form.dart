@@ -38,6 +38,7 @@ class _MemeFormState extends State<MemeForm> {
   late String _lang = widget.edit?.lang ?? 'ur';
   late bool _enabled = widget.edit?.enabled ?? true;
   late bool _featured = widget.edit?.featured ?? false;
+  late bool _sound = widget.edit?.sound ?? false;
   bool _busy = false;
 
   bool get _isEdit => widget.edit != null;
@@ -92,6 +93,7 @@ class _MemeFormState extends State<MemeForm> {
           'h': up.height,
           'enabled': _enabled,
           'featured': _featured,
+          'sound': _sound,
           'likes': 0,
           'views': 0,
           'shares': 0,
@@ -125,6 +127,7 @@ class _MemeFormState extends State<MemeForm> {
         'lang': _lang,
         'enabled': _enabled,
         'featured': _featured,
+        'sound': _sound,
       });
       if (mounted) {
         snack(context, 'Saved');
@@ -213,17 +216,20 @@ class _MemeFormState extends State<MemeForm> {
           },
         ),
         const Label('Language'),
-        SegmentedButton<String>(
-          segments: [for (final l in kLangs.entries) ButtonSegment(value: l.key, label: Text(l.value))],
-          selected: {_lang},
-          showSelectedIcon: false,
-          onSelectionChanged: (s) => setState(() => _lang = s.first),
-          style: ButtonStyle(
-            backgroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.lime : C.card),
-            foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? C.night : C.ink),
-            side: WidgetStateProperty.all(BorderSide.none),
-          ),
-        ),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final l in kLangs.entries)
+            ChoiceChip(
+              label: Text(l.value),
+              selected: _lang == l.key,
+              onSelected: (_) => setState(() => _lang = l.key),
+              showCheckmark: false,
+              selectedColor: C.lime,
+              backgroundColor: C.card,
+              side: BorderSide.none,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              labelStyle: TextStyle(color: _lang == l.key ? C.night : C.ink, fontWeight: FontWeight.w700),
+            ),
+        ]),
         const SizedBox(height: 14),
         Box(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -241,6 +247,14 @@ class _MemeFormState extends State<MemeForm> {
               onChanged: (v) => setState(() => _featured = v),
               title: const Text('Featured', style: TextStyle(fontWeight: FontWeight.w700)),
               subtitle: const Text('Shown in the big Trending slider', style: TextStyle(color: C.sub, fontSize: 12)),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _sound,
+              onChanged: (v) => setState(() => _sound = v),
+              title: const Text('🔊 Sound sticker', style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: const Text('Short clip (best under 10 sec) – shows in the Stickers tab, not in Reels',
+                  style: TextStyle(color: C.sub, fontSize: 12)),
             ),
           ]),
         ),

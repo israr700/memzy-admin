@@ -1,0 +1,94 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'israradmin@gmail.com';
+    }
+    function me(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function notBlocked() {
+      return signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('blocked', false) != true;
+    }
+    function onlyCounter(field) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([field])
+        && (request.resource.data[field] == resource.data[field] + 1
+         || request.resource.data[field] == resource.data[field] - 1);
+    }
+
+    // app open/close, notice, support email
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /categories/{catId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /memes/{memeId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (notBlocked() && resource.data.enabled == true
+            && (onlyCounter('likes') || onlyCounter('shares') || onlyCounter('views')));
+      match /likes/{uid} {
+        allow read: if me(uid);
+        allow create, delete: if me(uid) && notBlocked();
+      }
+    }
+
+    match /packs/{packId} {
+      allow read: if resource.data.enabled == true || isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (notBlocked() && resource.data.enabled == true && onlyCounter('downloads'));
+    }
+
+    // user profiles (name, phone, blocked)
+    match /users/{uid} {
+      allow read: if me(uid) || isAdmin();
+      allow create: if me(uid) && request.resource.data.blocked == false;
+      allow update: if isAdmin()
+        || (me(uid) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['blocked']));
+      allow delete: if isAdmin();
+      // personal notifications from admin
+      match /inbox/{id} {
+        allow read: if me(uid) || isAdmin();
+        allow write: if isAdmin();
+      }
+    }
+
+    // notifications for all users
+    match /notifications/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // support chat: one chat per user
+    match /chats/{uid} {
+      allow read: if me(uid) || isAdmin();
+      allow create, update: if isAdmin() || (me(uid) && notBlocked());
+      allow delete: if isAdmin();
+      match /messages/{id} {
+        allow read: if me(uid) || isAdmin();
+        allow create: if isAdmin() || (me(uid) && notBlocked() && request.resource.data.from == 'user');
+        allow delete: if isAdmin();
+      }
+    }
+
+    match /reports/{id} {
+      allow create: if notBlocked()
+        && request.resource.data.keys().hasOnly(['memeId', 'reason', 'uid', 'time'])
+        && request.resource.data.uid == request.auth.uid;
+      allow read, update, delete: if isAdmin();
+    }
+  }
+}

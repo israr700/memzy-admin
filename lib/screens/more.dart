@@ -5,7 +5,10 @@ import 'package:intl/intl.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
+import 'categories.dart';
 import 'meme_form.dart';
+import 'notify.dart';
+import 'packs.dart';
 
 class MoreTab extends StatelessWidget {
   const MoreTab({super.key});
@@ -15,6 +18,17 @@ class MoreTab extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
       body: ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 30), children: [
+        const Label('App status'),
+        const _StatusBox(),
+        const Label('Manage'),
+        Box(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(children: [
+            _link(context, Icons.category_rounded, 'Categories', 'Add, sort, switch on/off', C.orange, const CategoriesTab()),
+            _link(context, Icons.emoji_emotions_rounded, 'Sticker packs', 'WhatsApp sticker packs', const Color(0xFFFFC83D), const PacksTab()),
+            _link(context, Icons.campaign_rounded, 'Notifications', 'Send a message to all users', C.lime, const NotifyScreen()),
+          ]),
+        ),
         const Label('Reports from users'),
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: reportsRef.orderBy('time', descending: true).limit(50).snapshots(),
@@ -58,10 +72,22 @@ class MoreTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 24),
-        const Center(child: Text('Memzy Admin v1.0 · Developed by Israr', style: TextStyle(color: C.muted, fontSize: 12))),
+        const Center(child: Text('Memzy Admin v2.0 · Developed by Israr', style: TextStyle(color: C.muted, fontSize: 12))),
       ]),
     );
   }
+
+  Widget _link(BuildContext context, IconData icon, String title, String sub, Color c, Widget page) => ListTile(
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+        leading: Container(
+          padding: const EdgeInsets.all(9),
+          decoration: BoxDecoration(color: c.withValues(alpha: .15), borderRadius: BorderRadius.circular(12)),
+          child: Icon(icon, color: c, size: 22),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(sub, style: const TextStyle(color: C.sub, fontSize: 12)),
+        trailing: const Icon(Icons.chevron_right_rounded, color: C.sub),
+      );
 
   Widget _report(BuildContext context, QueryDocumentSnapshot<Map<String, dynamic>> d) {
     final r = d.data();
@@ -174,6 +200,98 @@ class _NoticeBoxState extends State<_NoticeBox> {
           child: FilledButton(
             style: FilledButton.styleFrom(backgroundColor: C.lime, foregroundColor: C.night),
             onPressed: _busy ? null : _save,
+            child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+
+/// Open / close the whole user app, with a message
+class _StatusBox extends StatefulWidget {
+  const _StatusBox();
+  @override
+  State<_StatusBox> createState() => _StatusBoxState();
+}
+
+class _StatusBoxState extends State<_StatusBox> {
+  final _msg = TextEditingController();
+  final _email = TextEditingController();
+  bool _open = true, _loaded = false, _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    configRef.get().then((d) {
+      final m = d.data() ?? {};
+      if (!mounted) return;
+      setState(() {
+        _open = m['appOpen'] != false;
+        _msg.text = (m['closedMsg'] ?? '') as String;
+        _email.text = (m['supportEmail'] ?? '') as String;
+        _loaded = true;
+      });
+    }).catchError((Object _) {
+      if (mounted) setState(() => _loaded = true);
+    });
+  }
+
+  Future<void> _save({bool? open}) async {
+    if (open == false &&
+        !await confirm(context, 'Close the app for everyone?', 'Users will only see your message until you open it again.', yes: 'Close app')) {
+      return;
+    }
+    setState(() {
+      _busy = true;
+      if (open != null) _open = open;
+    });
+    try {
+      await configRef.set({'appOpen': _open, 'closedMsg': _msg.text.trim(), 'supportEmail': _email.text.trim()}, SetOptions(merge: true));
+      if (mounted) snack(context, _open ? 'App is open for users' : 'App is closed for users');
+    } catch (e) {
+      if (mounted) snack(context, errText(e), error: true);
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_loaded) return const Box(child: SizedBox(height: 60));
+    return Box(
+      color: _open ? C.card : C.red.withValues(alpha: .12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(color: _open ? C.lime : C.red, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(_open ? 'App is OPEN' : 'App is CLOSED',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: _open ? C.lime : C.red)),
+          ),
+          Switch(value: _open, onChanged: _busy ? null : (v) => _save(open: v)),
+        ]),
+        const SizedBox(height: 4),
+        const Text('When closed, users only see the message below (good for updates or maintenance).',
+            style: TextStyle(color: C.sub, fontSize: 12, height: 1.35)),
+        const SizedBox(height: 12),
+        TextField(controller: _msg, minLines: 1, maxLines: 3, decoration: const InputDecoration(hintText: "Closed message, e.g. We'll be back in 1 hour")),
+        const SizedBox(height: 10),
+        TextField(
+          controller: _email,
+          keyboardType: TextInputType.emailAddress,
+          decoration: const InputDecoration(hintText: 'Support email (shown to blocked users)'),
+        ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerRight,
+          child: FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: C.lime, foregroundColor: C.night),
+            onPressed: _busy ? null : () => _save(),
             child: const Text('Save', style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ),

@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import '../data/models.dart';
 import '../theme.dart';
 import '../widgets/ui.dart';
+import 'categories.dart';
 import 'meme_form.dart';
+import 'packs.dart';
+import 'users.dart';
 
 class DashboardTab extends StatefulWidget {
   final ValueChanged<int> onTab;
@@ -21,7 +24,7 @@ class _DashboardTabState extends State<DashboardTab> {
     return Future.wait([
       count(memesRef),
       count(memesRef.where('enabled', isEqualTo: true)),
-      count(catsRef),
+      count(usersRef),
       count(packsRef),
       count(reportsRef),
     ]);
@@ -74,8 +77,9 @@ class _DashboardTabState extends State<DashboardTab> {
                 children: [
                   _stat('Total memes', v[0], Icons.smart_display_rounded, C.lime, loading, () => widget.onTab(1)),
                   _stat('Live for users', v[1], Icons.visibility_rounded, C.blue, loading, () => widget.onTab(1)),
-                  _stat('Categories', v[2], Icons.category_rounded, C.orange, loading, () => widget.onTab(2)),
-                  _stat('Sticker packs', v[3], Icons.emoji_emotions_rounded, const Color(0xFFFFC83D), loading, () => widget.onTab(3)),
+                  _stat('Users', v[2], Icons.people_rounded, C.orange, loading, () => widget.onTab(3)),
+                  _stat('Sticker packs', v[3], Icons.emoji_emotions_rounded, const Color(0xFFFFC83D), loading,
+                      () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PacksTab()))),
                 ],
               );
             },
@@ -85,6 +89,17 @@ class _DashboardTabState extends State<DashboardTab> {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const MemeForm()));
             _refresh();
           }),
+          const SizedBox(height: 10),
+          Row(children: [
+            Expanded(child: _quick(Icons.campaign_rounded, 'Notify all', C.orange, () => showNotifySheet(context))),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _quick(Icons.category_rounded, 'Categories', C.blue,
+                  () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CategoriesTab()))),
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: _quick(Icons.forum_rounded, 'Inbox', C.lime, () => widget.onTab(2))),
+          ]),
           FutureBuilder<List<int>>(
             future: _stats,
             builder: (_, s) {
@@ -145,6 +160,16 @@ class _DashboardTabState extends State<DashboardTab> {
       ),
     );
   }
+
+  Widget _quick(IconData icon, String label, Color c, VoidCallback onTap) => Box(
+        onTap: onTap,
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(children: [
+          Icon(icon, color: c),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+        ]),
+      );
 
   Widget _stat(String label, int value, IconData icon, Color c, bool loading, VoidCallback onTap) {
     return Box(
