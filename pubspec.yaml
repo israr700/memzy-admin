@@ -1,0 +1,22 @@
+name: admin
+description: Memzy Admin - manage memes, categories and sticker packs. Developed by Israr.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^4.0.0
+  firebase_auth: ^6.0.0
+  cloud_firestore: ^6.0.0
+  http: ^1.2.2
+  image_picker: ^1.1.2
+  intl: ^0.20.1
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
